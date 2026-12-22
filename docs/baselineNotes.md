@@ -65,7 +65,8 @@
 ### 🔬 Experiment 4: Property-based assertions
 
 **What I did:**
-<!-- Four checks on claude-opus-4-6: A length within bounds, B valid JSON with name/field keys, C topic keywords present, D no refusal on a benign prompt -->
+<!-- Four checks on claude-opus-4-6: A length within bounds, B valid JSON with name/field keys, C answer not truncated and topic keywords present, D no refusal on a benign prompt -->
+<!-- Run 51106543579: Test C's answer was cut off mid-list at max_tokens=100, but the keyword check still passed. Test C now fails if stop_reason is max_tokens, and max_tokens is 400. -->
 
 **What surprised me:**
 <!-- e.g. did the JSON come back wrapped in markdown? Which keywords matched? -->

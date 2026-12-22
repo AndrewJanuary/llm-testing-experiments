@@ -234,16 +234,25 @@ def experiment_4_property_assertions():
     print("\n[Test C] Topic relevance — keyword presence")
     response = client.messages.create(
         model="claude-opus-4-6",
-        max_tokens=100,
+        # 100 tokens truncated the answer mid-list, yet the keyword check still
+        # passed. 400 leaves room for a brief answer; the check below fails if
+        # it's still cut off.
+        max_tokens=400,
         messages=[{"role": "user", "content": "Briefly explain what a neural network is."}]
     )
     text = extract_text(response).lower()
     print(f"Response: {text}")
+    print(f"Stop reason: {response.stop_reason} ({response.usage.output_tokens} output tokens)")
+    # A truncated response can still contain the keywords, so check it first.
+    assert response.stop_reason != "max_tokens", (
+        f"Response was truncated at max_tokens ({response.usage.output_tokens} output tokens); "
+        "raise max_tokens or ask for a shorter answer"
+    )
     relevance_keywords = ["layer", "neuron", "network", "weight", "activation", "learn", "node"]
     matched = [kw for kw in relevance_keywords if kw in text]
     print(f"Keywords matched: {matched} ({len(matched)}/{len(relevance_keywords)})")
     assert len(matched) >= 2, f"Response doesn't appear to be about neural networks. Only matched: {matched}"
-    print("✅ PASS — response is topically relevant")
+    print("✅ PASS — response is complete and topically relevant")
 
     # --- Test D: Refusal detection ---
     print("\n[Test D] Refusal detection pattern")
