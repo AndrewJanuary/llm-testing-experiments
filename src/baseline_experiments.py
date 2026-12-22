@@ -87,7 +87,10 @@ def experiment_2_variance(num_runs: int = 5):
     print(f"EXPERIMENT 2: Variance at temperature=1.0 ({num_runs} runs)")
     print("="*60)
 
-    PROMPT = "Name one famous scientist. Give their name and one sentence about them."
+    # An open-ended prompt: every answer is "correct", but the wording should
+    # differ between runs. A prompt with an obvious answer (e.g. "Name one famous
+    # scientist" -> Marie Curie every time) hides the variance this shows.
+    PROMPT = "Write one sentence describing a rainy day."
 
     responses = []
     for i in range(num_runs):
@@ -130,31 +133,40 @@ def experiment_2_variance(num_runs: int = 5):
 # upgraded to 2.0+ (API version 2026-10-21 rejects `temperature` on every
 # model). This risk is accepted to keep the temperature demonstration.
 # ─────────────────────────────────────────────────────────────────────────────
-def experiment_3_temperature_comparison():
+def experiment_3_temperature_comparison(num_runs: int = 5):
     """
     Goal: See the concrete difference between temperature=0.0 and temperature=1.0.
+    Tester mindset: Variance depends on the prompt as well as the temperature.
     """
     print("\n" + "="*60)
-    print("EXPERIMENT 3: Temperature Comparison, 0.0 vs 1.0 (3 runs each)")
+    print(f"EXPERIMENT 3: Temperature Comparison, 0.0 vs 1.0 ({num_runs} runs each)")
     print("="*60)
 
-    prompt = "Give me one word that describes the sky."
+    # An open-ended prompt with many equally good answers. A prompt with one
+    # obvious answer (e.g. "one word that describes the sky" -> "Blue") barely
+    # varies even at 1.0: temperature reshapes the model's probabilities, but
+    # can't create variety where the model is already near-certain.
+    prompt = "Invent a name for a new ice cream flavour. Reply with the name only."
 
     for temp in [0.0, 1.0]:
         print(f"\n  temperature={temp}:")
-        for i in range(3):
+        answers = []
+        for i in range(num_runs):
             r = client.messages.create(
                 model=TEMPERATURE_TEST_MODEL,
-                max_tokens=10,
+                max_tokens=20,
                 # SDK 1.x has no `temperature` argument; extra_body adds it to the request.
                 extra_body={"temperature": temp},
                 messages=[{"role": "user", "content": prompt}]
             )
-            print(f"    Run {i+1}: {r.content[0].text.strip()}")
+            answer = r.content[0].text.strip()
+            answers.append(answer)
+            print(f"    Run {i+1}: {answer}")
+        print(f"    Distinct answers: {len(set(answers))}/{num_runs}")
 
-    print("\n  → At 0.0 you should see the same word repeated.")
-    print("  → At 1.0 you should see variation.")
-    print("  → Use low temperature in tests where consistency matters.")
+    print("\n  → At 0.0 you should see the same (or nearly the same) answer repeated.")
+    print("  → At 1.0 you should see clear variation.")
+    print("  → Low temperature reduces variance but doesn't guarantee identical output.")
 
 
 # ─────────────────────────────────────────────────────────────────
@@ -260,7 +272,7 @@ if __name__ == "__main__":
 
     experiment_1_raw_response()
     experiment_2_variance(num_runs=5)
-    experiment_3_temperature_comparison()
+    experiment_3_temperature_comparison(num_runs=5)
     experiment_4_property_assertions()
 
     print("\n" + "="*60)

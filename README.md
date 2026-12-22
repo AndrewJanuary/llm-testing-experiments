@@ -7,8 +7,8 @@ The starting point is `src/baseline_experiments.py`, which runs four experiments
 | # | Experiment | Model |
 |---|---|---|
 | 1 | Raw response anatomy: inspect the full response object | `claude-opus-4-6` |
-| 2 | Variance: the same prompt 5 times at `temperature=1.0` | `claude-haiku-4-5` |
-| 3 | Temperature comparison: 3 runs each at `temperature=0.0` and `1.0` | `claude-haiku-4-5` |
+| 2 | Variance: the same open-ended prompt 5 times at `temperature=1.0` | `claude-haiku-4-5` |
+| 3 | Temperature comparison: an open-ended prompt, 5 runs each at `temperature=0.0` and `1.0` | `claude-haiku-4-5` |
 | 4 | Property-based assertions: length, JSON shape, topic keywords and refusal detection | `claude-opus-4-6` |
 
 Experiments 2 and 3 are pinned to `claude-haiku-4-5`, because newer models reject non-default `temperature` values. Experiment 4 uses plain `assert`s, so the first failed check stops the run.

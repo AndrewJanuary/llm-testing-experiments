@@ -37,7 +37,8 @@
 ### 🔬 Experiment 2: Variance at temperature 1.0
 
 **What I did:**
-<!-- Same prompt 5 times on claude-haiku-4-5 at temperature=1.0: "Name one famous scientist. Give their name and one sentence about them." -->
+<!-- Same prompt 5 times on claude-haiku-4-5 at temperature=1.0: "Write one sentence describing a rainy day." -->
+<!-- The first version asked for "one famous scientist": all 5 runs chose Marie Curie, 4 of them word for word (run 51103753413). -->
 
 **What surprised me:**
 <!-- e.g. how many responses were unique, which scientists came up, how much the wording changed -->
@@ -50,7 +51,8 @@
 ### 🔬 Experiment 3: Temperature comparison, 0.0 vs 1.0
 
 **What I did:**
-<!-- 3 runs each at temperature=0.0 and 1.0 on claude-haiku-4-5: "Give me one word that describes the sky." -->
+<!-- 5 runs each at temperature=0.0 and 1.0 on claude-haiku-4-5: "Invent a name for a new ice cream flavour. Reply with the name only." -->
+<!-- The first version asked for "one word that describes the sky": every run at both temperatures returned "Blue." (run 51103753413). -->
 
 **What surprised me:**
 <!-- e.g. was 0.0 fully repeatable? How much did 1.0 vary? -->
