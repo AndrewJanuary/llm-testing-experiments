@@ -2,7 +2,18 @@
 
 Experiments with techniques for testing LLM-based systems, using the Claude API.
 
-The starting point is `src/baseline_experiments.py`, which calls the API and prints the anatomy of a raw response.
+The starting point is `src/baseline_experiments.py`, which runs four experiments in order:
+
+| # | Experiment | Model |
+|---|---|---|
+| 1 | Raw response anatomy: inspect the full response object | `claude-opus-4-6` |
+| 2 | Variance: the same open-ended prompt 5 times at `temperature=1.0` | `claude-haiku-4-5` |
+| 3 | Temperature comparison: an open-ended prompt, 5 runs each at `temperature=0.0` and `1.0` | `claude-haiku-4-5` |
+| 4 | Property-based assertions: length, JSON shape, a complete (not truncated) answer with topic keywords, and refusal detection | `claude-opus-4-6` |
+
+Experiments 2 and 3 are pinned to `claude-haiku-4-5`, because newer models reject non-default `temperature` values. Experiment 4 uses plain `assert`s, so the first failed check stops the run.
+
+Observations are recorded in `docs/baselineNotes.md`.
 
 ## Running locally
 
@@ -16,4 +27,4 @@ python src/baseline_experiments.py
 
 ## Note on SDK versions
 
-The `anthropic` SDK package is held below 2.0, because SDK 2.0 and later rejects the `temperature` setting the temperature tests rely on.
+The `anthropic` SDK package is held below 2.0, because SDK 2.0 and later rejects the `temperature` setting that experiments 2 and 3 rely on.
