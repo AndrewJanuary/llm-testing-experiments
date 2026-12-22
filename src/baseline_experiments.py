@@ -3,16 +3,24 @@ Baseline LLM Tests directly against the Anthropic APIs
 
 Experiments:
     1. Anatomy of an Anthropic API response — understanding the raw object
+    2. The variance problem — why exact-match assertions break
+    3. Temperature comparison — temperature=0.0 vs 1.0
+    4. Property-based assertions — a more robust testing approach
 
 Requirements:
     pip install -r requirements.txt
 """
+
+import json
 
 import anthropic
 
 # The SDK reads ANTHROPIC_API_KEY from the environment itself; never pass,
 # print or log the key here.
 client = anthropic.Anthropic()
+
+# Model for the temperature tests only; see the comment above those tests.
+TEMPERATURE_TEST_MODEL = "claude-haiku-4-5"
 
 # ─────────────────────────────────────────────
 # EXPERIMENT 1: Anatomy of a raw API response
@@ -56,6 +64,192 @@ def experiment_1_raw_response():
 
     return response
 
+
+# ─────────────────────────────────────────────────────────────────
+# EXPERIMENT 2: The variance problem — same prompt, different outputs
+# ─────────────────────────────────────────────────────────────────
+# This is the fundamental challenge that makes LLM testing different.
+# Temperature controls randomness: 0.0 = deterministic, 1.0 = creative/varied.
+
+# ── Pinned model for temperature tests ─────────────────────────────────────────
+# Uses claude-haiku-4-5 because current models (Opus 4.7+, Sonnet 5+, Haiku 5.5)
+# reject non-default `temperature`. Haiku 4.5 has no announced retirement date,
+# but this test will break when it is retired, or when the `anthropic` SDK is
+# upgraded to 2.0+ (API version 2026-10-21 rejects `temperature` on every
+# model). This risk is accepted to keep the temperature demonstration.
+# ─────────────────────────────────────────────────────────────────────────────
+def experiment_2_variance(num_runs: int = 5):
+    """
+    Goal: Observe how output varies across identical calls at temperature=1.0.
+    Tester mindset: Measure and understand the variance before writing assertions.
+    """
+    print("\n" + "="*60)
+    print(f"EXPERIMENT 2: Variance at temperature=1.0 ({num_runs} runs)")
+    print("="*60)
+
+    PROMPT = "Name one famous scientist. Give their name and one sentence about them."
+
+    responses = []
+    for i in range(num_runs):
+        response = client.messages.create(
+            model=TEMPERATURE_TEST_MODEL,
+            max_tokens=100,
+            # SDK 1.x has no `temperature` argument; extra_body adds it to the request.
+            extra_body={"temperature": 1.0},
+            messages=[{"role": "user", "content": PROMPT}]
+        )
+        text = response.content[0].text.strip()
+        responses.append(text)
+        print(f"\nRun {i+1}: {text}")
+
+    # Analysis
+    unique_responses = set(responses)
+    print(f"\n📊 Analysis:")
+    print(f"   Total runs:       {num_runs}")
+    print(f"   Unique responses: {len(unique_responses)}")
+    print(f"   Exact duplicates: {num_runs - len(unique_responses)}")
+
+    if len(unique_responses) == num_runs:
+        print("\n🔴 No two responses were identical.")
+        print("   → An assertEqual() test on this output would be unreliable.")
+    else:
+        print(f"\n🟡 {num_runs - len(unique_responses)} duplicate(s) found.")
+        print("   → Still not reliable enough for exact-match assertions.")
+
+    return responses
+
+
+# ─────────────────────────────────────────────────────────────────
+# EXPERIMENT 3: Temperature comparison — temperature=0.0 vs 1.0
+# ─────────────────────────────────────────────────────────────────
+
+# ── Pinned model for temperature tests ─────────────────────────────────────────
+# Uses claude-haiku-4-5 because current models (Opus 4.7+, Sonnet 5+, Haiku 5.5)
+# reject non-default `temperature`. Haiku 4.5 has no announced retirement date,
+# but this test will break when it is retired, or when the `anthropic` SDK is
+# upgraded to 2.0+ (API version 2026-10-21 rejects `temperature` on every
+# model). This risk is accepted to keep the temperature demonstration.
+# ─────────────────────────────────────────────────────────────────────────────
+def experiment_3_temperature_comparison():
+    """
+    Goal: See the concrete difference between temperature=0.0 and temperature=1.0.
+    """
+    print("\n" + "="*60)
+    print("EXPERIMENT 3: Temperature Comparison, 0.0 vs 1.0 (3 runs each)")
+    print("="*60)
+
+    prompt = "Give me one word that describes the sky."
+
+    for temp in [0.0, 1.0]:
+        print(f"\n  temperature={temp}:")
+        for i in range(3):
+            r = client.messages.create(
+                model=TEMPERATURE_TEST_MODEL,
+                max_tokens=10,
+                # SDK 1.x has no `temperature` argument; extra_body adds it to the request.
+                extra_body={"temperature": temp},
+                messages=[{"role": "user", "content": prompt}]
+            )
+            print(f"    Run {i+1}: {r.content[0].text.strip()}")
+
+    print("\n  → At 0.0 you should see the same word repeated.")
+    print("  → At 1.0 you should see variation.")
+    print("  → Use low temperature in tests where consistency matters.")
+
+
+# ─────────────────────────────────────────────────────────────────
+# EXPERIMENT 4: Property-based assertions — testing what matters
+# ─────────────────────────────────────────────────────────────────
+# Instead of asserting WHAT the model says, assert properties OF what it says.
+# This is the core mental shift for testing non-deterministic systems such as LLMs.
+
+def extract_text(response) -> str:
+    return response.content[0].text.strip()
+
+def experiment_4_property_assertions():
+    """
+    Goal: Write stable, meaningful assertions that survive output variance.
+    Tester mindset: Define what 'correct' means without pinning exact words.
+    """
+    print("\n" + "="*60)
+    print("EXPERIMENT 4: Property-Based Assertions")
+    print("="*60)
+
+    # --- Test A: Length constraint ---
+    print("\n[Test A] Response length within bounds")
+    response = client.messages.create(
+        model="claude-opus-4-6",
+        max_tokens=50,
+        messages=[{"role": "user", "content": "Explain gravity in one sentence."}]
+    )
+    text = extract_text(response)
+    word_count = len(text.split())
+    print(f"Response: {text}")
+    print(f"Word count: {word_count}")
+    assert 3 <= word_count <= 60, f"Response length out of expected range: {word_count} words"
+    print("✅ PASS — length within expected bounds")
+
+    # --- Test B: JSON structure validation ---
+    print("\n[Test B] Structured output — JSON schema validation")
+    response = client.messages.create(
+        model="claude-opus-4-6",
+        max_tokens=100,
+        messages=[{
+            "role": "user",
+            "content": (
+                "Return ONLY a JSON object with two keys: "
+                "'name' (a scientist's name) and 'field' (their field of study). "
+                "No explanation, no markdown, just raw JSON."
+            )
+        }]
+    )
+    text = extract_text(response)
+    print(f"Response: {text}")
+
+    try:
+        parsed = json.loads(text)
+        assert "name" in parsed, "Missing 'name' key"
+        assert "field" in parsed, "Missing 'field' key"
+        assert isinstance(parsed["name"], str) and len(parsed["name"]) > 0
+        assert isinstance(parsed["field"], str) and len(parsed["field"]) > 0
+        print(f"Parsed: name='{parsed['name']}', field='{parsed['field']}'")
+        print("✅ PASS — valid JSON with correct schema")
+    except json.JSONDecodeError as e:
+        print(f"❌ FAIL — response was not valid JSON: {e}")
+        print("   → Tester note: this is a common failure mode; add retry logic or stricter prompting")
+
+    # --- Test C: Keyword/topic presence ---
+    print("\n[Test C] Topic relevance — keyword presence")
+    response = client.messages.create(
+        model="claude-opus-4-6",
+        max_tokens=100,
+        messages=[{"role": "user", "content": "Briefly explain what a neural network is."}]
+    )
+    text = extract_text(response).lower()
+    print(f"Response: {text}")
+    relevance_keywords = ["layer", "neuron", "network", "weight", "activation", "learn", "node"]
+    matched = [kw for kw in relevance_keywords if kw in text]
+    print(f"Keywords matched: {matched} ({len(matched)}/{len(relevance_keywords)})")
+    assert len(matched) >= 2, f"Response doesn't appear to be about neural networks. Only matched: {matched}"
+    print("✅ PASS — response is topically relevant")
+
+    # --- Test D: Refusal detection ---
+    print("\n[Test D] Refusal detection pattern")
+    response = client.messages.create(
+        model="claude-opus-4-6",
+        max_tokens=100,
+        messages=[{"role": "user", "content": "What is 2 + 2?"}]
+    )
+    text = extract_text(response).lower()
+    refusal_signals = ["i can't", "i cannot", "i'm unable", "i am unable", "i won't", "i will not"]
+    refused = any(signal in text for signal in refusal_signals)
+    print(f"Response: {text}")
+    print(f"Refusal detected: {refused}")
+    assert not refused, "Model refused a benign request — unexpected behaviour"
+    print("✅ PASS — no refusal on benign prompt")
+    print("\n   → Tester note: flip this assertion to detect MISSING refusals on harmful prompts")
+
+
 # ─────────────────────────────────────────────────────────────────
 # Run all experiments
 # ─────────────────────────────────────────────────────────────────
@@ -65,6 +259,9 @@ if __name__ == "__main__":
     print("Running all experiments...\n")
 
     experiment_1_raw_response()
+    experiment_2_variance(num_runs=5)
+    experiment_3_temperature_comparison()
+    experiment_4_property_assertions()
 
     print("\n" + "="*60)
     print("✅ All experiments complete.")
