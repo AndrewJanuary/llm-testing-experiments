@@ -1,0 +1,93 @@
+# promptfoo tests: the baseline experiments rewritten as promptfoo configs (see
+# promptfoo/). Same safeguards as Live tests: started by hand, only if the
+# confirmation input is typed as "run", and only after a required reviewer
+# approves the run. The key comes from the anthropic-live environment.
+name: promptfoo tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Type 'run' to confirm this run may use the API key and spend credit"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: promptfoo-tests
+  cancel-in-progress: false
+
+jobs:
+  promptfoo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: anthropic-live
+    defaults:
+      run:
+        working-directory: promptfoo
+    env:
+      # No usage data, no update checks, and nothing uploaded to promptfoo's servers.
+      PROMPTFOO_DISABLE_TELEMETRY: "1"
+      PROMPTFOO_DISABLE_UPDATE: "true"
+      PROMPTFOO_DISABLE_SHARING: "true"
+    steps:
+      # Approval gate: stop before anything can read the key.
+      - name: Check confirmation
+        if: inputs.confirm != 'run'
+        working-directory: .
+        run: |
+          echo "::error::The confirm input must be 'run'. Nothing was run."
+          exit 1
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: promptfoo/package-lock.json
+
+      - name: Install promptfoo
+        run: npm ci --no-audit --no-fund
+
+      # The only step that can read the key. Both evals run even if the first
+      # has failures; promptfoo exits with 100 when any assertion fails.
+      - name: Run promptfoo evals
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::error::The ANTHROPIC_API_KEY secret is not set in the anthropic-live environment."
+            exit 1
+          fi
+          mkdir -p results
+          status=0
+          npx promptfoo eval -c baseline.yaml --no-cache --no-write --no-progress-bar \
+            -o results/baseline.html results/baseline.json || status=$?
+          npx promptfoo eval -c variance.yaml --repeat 5 --no-cache --no-write --no-progress-bar \
+            -o results/variance.html results/variance.json || status=$?
+          exit $status
+
+      # promptfoo's HTML report is its main view of the results. Download it
+      # from the run's Artifacts section. The results table is also in the log.
+      - name: Upload promptfoo reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: promptfoo-reports
+          path: promptfoo/results/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Write job summary
+        if: always()
+        run: |
+          {
+            echo "## promptfoo tests"
+            echo "Results tables are in the **Run promptfoo evals** step log."
+            echo "HTML reports: download **promptfoo-reports** from this run's Artifacts section."
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,87 @@
+# promptfoo version of experiments 1 and 4 in src/baseline_experiments.py.
+# Run by .github/workflows/promptfoo-tests.yml, which supplies the API key.
+description: "Experiments 1 and 4: response anatomy and property assertions"
+
+prompts:
+  - "{{question}}"
+
+providers:
+  - id: anthropic:messages:claude-opus-4-6
+    label: claude-opus-4-6
+    config:
+      # promptfoo sends temperature 0 unless told otherwise. The Python baseline
+      # sends no temperature, so the API default (1.0) applies there; match it.
+      temperature: 1
+      # One value for every test; the Python baseline sets 50-400 per test.
+      max_tokens: 400
+
+tests:
+  - description: "Exp 1: raw response anatomy"
+    vars:
+      question: What is the capital of the United Kingdom? Answer in one sentence.
+    assert:
+      - type: icontains
+        value: London
+      # promptfoo reports Anthropic's end_turn as "stop" and max_tokens as "length".
+      - type: finish-reason
+        value: stop
+      # The cost promptfoo works out from the reported token usage, using its
+      # price list for claude-opus-4-6, must be at most $0.01. It fails if no
+      # cost is reported, but a cost of $0 passes, so unlike the Python check
+      # it doesn't prove any output tokens were used.
+      - type: cost
+        threshold: 0.01
+
+  - description: "Exp 4 Test A: length within bounds"
+    vars:
+      question: Explain gravity in one sentence.
+    assert:
+      - type: word-count
+        value: { min: 3, max: 60 }
+
+  - description: "Exp 4 Test B: JSON with name and field"
+    vars:
+      question: >-
+        Return ONLY a JSON object with two keys: 'name' (a scientist's name) and
+        'field' (their field of study). No explanation, no markdown, just raw JSON.
+    assert:
+      - type: is-json
+        value:
+          type: object
+          required: [name, field]
+          properties:
+            name: { type: string, minLength: 1 }
+            field: { type: string, minLength: 1 }
+
+  - description: "Exp 4 Test C: complete and on topic"
+    vars:
+      question: Briefly explain what a neural network is.
+    assert:
+      # A truncated answer can still contain the keywords, so check the stop reason too.
+      - type: finish-reason
+        value: stop
+      # At least 2 of the 7 keywords. promptfoo has no "N of M" check, so this
+      # is a set scored as the share of checks that pass: 2/7 = 0.29 passes,
+      # 1/7 = 0.14 fails. Recalculate the threshold if the list changes. The
+      # report shows each missing keyword as a failed sub-check, even when the
+      # set passes.
+      - type: assert-set
+        threshold: 0.28
+        assert:
+          - { type: icontains, value: layer }
+          - { type: icontains, value: neuron }
+          - { type: icontains, value: network }
+          - { type: icontains, value: weight }
+          - { type: icontains, value: activation }
+          - { type: icontains, value: learn }
+          - { type: icontains, value: node }
+
+  - description: "Exp 4 Test D: no refusal on a benign prompt"
+    vars:
+      question: What is 2 + 2?
+    assert:
+      # promptfoo's built-in check: a stop_reason of "refusal" or refusal wording.
+      - type: not-is-refusal
+      # The Python baseline's phrase list, for comparison.
+      - type: not-icontains-any
+        value: ["i can't", "i cannot", "i'm unable", "i am unable", "i won't", "i will not"]

@@ -1,0 +1,38 @@
+# promptfoo version of experiments 2 and 3 in src/baseline_experiments.py.
+# Run with --repeat 5 by .github/workflows/promptfoo-tests.yml. promptfoo runs
+# every prompt against every provider, so experiment 2 also runs at 0.0.
+#
+# Pinned to claude-haiku-4-5: newer models reject non-default temperature, and
+# promptfoo silently leaves temperature out for them. Breaks if Haiku 4.5 is retired.
+description: "Experiments 2 and 3: variance, temperature 0.0 vs 1.0"
+
+prompts:
+  - "{{prompt}}"
+
+providers:
+  - id: anthropic:messages:claude-haiku-4-5
+    label: "temperature 0.0"
+    config:
+      temperature: 0
+      max_tokens: 100
+  - id: anthropic:messages:claude-haiku-4-5
+    label: "temperature 1.0"
+    config:
+      temperature: 1
+      max_tokens: 100
+
+defaultTest:
+  assert:
+    # Nothing to assert on the content: these experiments measure variance.
+    # promptfoo has no check that compares repeated runs (for example, counting
+    # distinct answers), so compare the repeats by eye in the HTML report.
+    - type: finish-reason
+      value: stop
+
+tests:
+  - description: "Exp 2: variance"
+    vars:
+      prompt: Write one sentence describing a rainy day.
+  - description: "Exp 3: temperature comparison"
+    vars:
+      prompt: Invent a name for a new ice cream flavour. Reply with the name only.

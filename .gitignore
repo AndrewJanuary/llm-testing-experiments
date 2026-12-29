@@ -11,3 +11,6 @@ venv/
 
 # Experiment output
 results/
+
+# Node (promptfoo)
+node_modules/

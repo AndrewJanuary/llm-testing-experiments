@@ -28,6 +28,17 @@ The experiments call the Claude API, which needs an API key and spends credit. T
 5. **Start a run:** go to Actions → Live tests → Run workflow, type `run` in the confirmation box, and approve the run when GitHub asks.
 6. **Read the output** in the run's job summary.
 
+## promptfoo version
+
+`promptfoo/` repeats the same experiments with [promptfoo](https://www.promptfoo.dev/), pinned to 0.128.0, to compare it with the hand-written Python:
+
+- `baseline.yaml`: experiments 1 and 4, using only promptfoo's built-in checks (for example `is-json`, `word-count`, `finish-reason`, `cost` and `not-is-refusal`).
+- `variance.yaml`: experiments 2 and 3, run 5 times at temperature 0.0 and 1.0.
+
+Run it with Actions → promptfoo tests → Run workflow, using the same `anthropic-live` environment and approval as the live tests. The results table is in the run log, and promptfoo's HTML reports are saved as the run's `promptfoo-reports` artifact.
+
+**Limitation to consider:** promptfoo checks each response on its own. It has no built-in check that compares repeated runs, such as counting distinct answers, which is the main result of experiments 2 and 3. Here the repeats are compared by eye in the HTML report; asserting on variance would need custom code outside promptfoo.
+
 ## Making notes
 
 `docs/baselineNotes.md` holds the observations from this repo's own runs. Use it as an example for recording your own. Each section has prompts in italics, covering what to look for in the API responses and log outputs.

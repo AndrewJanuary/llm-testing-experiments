@@ -1,0 +1,11 @@
+{
+  "name": "llm-testing-experiments-promptfoo",
+  "private": true,
+  "description": "promptfoo is pinned here so every run uses the same version",
+  "engines": {
+    "node": "^22.22.2 || ^24.15.0 || >=26"
+  },
+  "dependencies": {
+    "promptfoo": "0.128.0"
+  }
+}
