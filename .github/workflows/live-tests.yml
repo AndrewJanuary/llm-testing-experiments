@@ -1,7 +1,8 @@
-# Live tests: calls the Anthropic API using the ANTHROPIC_API_KEY repository
-# secret. Runs only when started by hand (Actions tab -> Live tests -> Run
-# workflow) and only if the confirmation input is typed as "run". The key is
-# never stored in the repo or on a development machine.
+# Live tests: calls the Anthropic API using the ANTHROPIC_API_KEY secret of
+# the anthropic-live environment. Runs only when started by hand (Actions tab
+# -> Live tests -> Run workflow), only after a required reviewer approves the
+# run, and only if the confirmation input is typed as "run". The key is never
+# stored in the repo or on a development machine.
 name: Live tests
 
 on:
@@ -23,6 +24,10 @@ jobs:
   live-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Holds the key, and makes each run wait for a required reviewer's
+    # approval. Set both up in Settings -> Environments before merging: a
+    # missing environment is created with no protection rules.
+    environment: anthropic-live
     steps:
       # Approval gate: stop before anything can read the key.
       - name: Check confirmation
@@ -50,7 +55,7 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
           if [ -z "$ANTHROPIC_API_KEY" ]; then
-            echo "::error::The ANTHROPIC_API_KEY repository secret is not set."
+            echo "::error::The ANTHROPIC_API_KEY secret is not set in the anthropic-live environment."
             exit 1
           fi
           set -o pipefail
