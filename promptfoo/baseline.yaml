@@ -1,4 +1,4 @@
-# promptfoo version of experiments 1 and 4 in src/baseline_experiments.py.
+# promptfoo version of experiments 1 and 4 in tests/ (pytest).
 # Run by .github/workflows/promptfoo-tests.yml, which supplies the API key.
 description: "Experiments 1 and 4: response anatomy and property assertions"
 
