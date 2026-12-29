@@ -2,7 +2,7 @@
 
 Experiments with techniques for testing LLM-based systems, using the Claude API.
 
-The starting point is `src/baseline_experiments.py`, which runs four experiments in order:
+The pytest version calls the Anthropic SDK directly. Each experiment is a test file in `tests/` (`test_1_response_anatomy.py` to `test_4_property_assertions.py`), and the tests run in that order:
 
 | # | Experiment | Model |
 |---|---|---|
@@ -11,7 +11,7 @@ The starting point is `src/baseline_experiments.py`, which runs four experiments
 | 3 | Temperature comparison: an open-ended prompt, 5 runs each at `temperature=0.0` and `1.0` | `claude-haiku-4-5` |
 | 4 | Property-based assertions: length, JSON shape, a complete (not truncated) answer with topic keywords, and refusal detection | `claude-opus-4-6` |
 
-Experiments 2 and 3 are pinned to `claude-haiku-4-5`, because newer models reject non-default `temperature` values. Experiment 4 uses plain `assert`s, so the first failed check stops the run.
+Experiments 2 and 3 are pinned to `claude-haiku-4-5`, because newer models reject non-default `temperature` values. Each of experiment 4's checks is a separate test, so one failure doesn't stop the others. Experiments 2 and 3 print the number of distinct answers but don't assert on it, because variance itself varies between runs. Every test is marked `live`, because it calls the API.
 
 ## Running the experiments
 
@@ -25,7 +25,7 @@ The experiments call the Claude API, which needs an API key and spends credit. T
 4. **Create an environment** called `anthropic-live`: in your fork, go to Settings → Environments → New environment.
    - Under **Required reviewers**, add yourself, so that every run waits for your approval.
    - Add the key as an **environment secret** named `ANTHROPIC_API_KEY`.
-5. **Start a run:** go to Actions → Live tests → Run workflow, type `run` in the confirmation box, and approve the run when GitHub asks.
+5. **Start a run:** go to Actions → pytest tests → Run workflow, type `run` in the confirmation box, and approve the run when GitHub asks.
 6. **Read the output** in the run's job summary.
 
 ## promptfoo version

@@ -1,9 +1,10 @@
-# Live tests: calls the Anthropic API using the ANTHROPIC_API_KEY secret of
-# the anthropic-live environment. Runs only when started by hand (Actions tab
-# -> Live tests -> Run workflow), only after a required reviewer approves the
+# pytest tests: the baseline experiments written directly against the
+# Anthropic SDK, as pytest tests (tests/). Uses the ANTHROPIC_API_KEY secret of
+# the anthropic-live environment. Runs only when started by hand (Actions tab ->
+# pytest tests -> Run workflow), only after a required reviewer approves the
 # run, and only if the confirmation input is typed as "run". The key is never
 # stored in the repo or on a development machine.
-name: Live tests
+name: pytest tests
 
 on:
   workflow_dispatch:
@@ -17,11 +18,11 @@ permissions:
   contents: read
 
 concurrency:
-  group: live-tests
+  group: pytest-tests
   cancel-in-progress: false
 
 jobs:
-  live-tests:
+  pytest:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # Holds the key, and makes each run wait for a required reviewer's
@@ -50,7 +51,7 @@ jobs:
         run: pip install -r requirements.txt
 
       # The only step that can read the key.
-      - name: Run baseline experiments
+      - name: Run pytest
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
@@ -59,14 +60,15 @@ jobs:
             exit 1
           fi
           set -o pipefail
-          python src/baseline_experiments.py | tee output.txt
+          # -v lists each test; -rA prints every test's captured output (the responses).
+          python -m pytest -m live -v -rA | tee pytest.txt
 
       - name: Write job summary
         if: always()
         run: |
           {
-            echo "## Baseline experiments output"
+            echo "## pytest output"
             echo '```'
-            cat output.txt 2>/dev/null || echo "(no output)"
+            cat pytest.txt 2>/dev/null || echo "(no output)"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"

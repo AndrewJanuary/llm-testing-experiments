@@ -1,5 +1,5 @@
 # promptfoo tests: the baseline experiments rewritten as promptfoo configs (see
-# promptfoo/). Same safeguards as Live tests: started by hand, only if the
+# promptfoo/). Same safeguards as pytest tests: started by hand, only if the
 # confirmation input is typed as "run", and only after a required reviewer
 # approves the run. The key comes from the anthropic-live environment.
 name: promptfoo tests

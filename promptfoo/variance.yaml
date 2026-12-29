@@ -1,4 +1,4 @@
-# promptfoo version of experiments 2 and 3 in src/baseline_experiments.py.
+# promptfoo version of experiments 2 and 3 in tests/ (pytest).
 # Run with --repeat 5 by .github/workflows/promptfoo-tests.yml. promptfoo runs
 # every prompt against every provider, so experiment 2 also runs at 0.0.
 #
