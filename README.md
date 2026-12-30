@@ -39,6 +39,18 @@ Run it with Actions → promptfoo tests → Run workflow, using the same `anthro
 
 **Limitation to consider:** promptfoo checks each response on its own. It has no built-in check that compares repeated runs, such as counting distinct answers, which is the main result of experiments 2 and 3. Here the repeats are compared by eye in the HTML report; asserting on variance would need custom code outside promptfoo.
 
+## DeepEval version
+
+`deepeval_tests/` repeats the same experiments with [DeepEval](https://deepeval.com/), pinned to 4.3.7. It has the same layout as `tests/`, with one test file per experiment. Each check is a DeepEval metric, run with `assert_test`.
+
+**No LLM judge, for now (on purpose).** DeepEval is built around metrics scored by a judge model, but this version leaves them out. It runs the same fixed checks as the pytest and promptfoo versions, so the tools can be compared like for like. Every check gives the same result each run, and the only API calls are the ones that generate answers. Trying a judged metric, with Claude as the judge, is a planned follow-up.
+
+- **Built-in metrics:** DeepEval's are almost all judged by an LLM. Its only built-in checks that don't need a judge are `PatternMatchMetric`, `ExactMatchMetric` and `JsonCorrectnessMetric` in `deterministic` mode.
+- **Custom metrics:** the other checks (stop reason, word count, keywords and refusal phrases) are custom metrics in `deepeval_tests/metrics.py`.
+- **Generating answers:** DeepEval scores outputs but doesn't generate them, so the tests call the model themselves, as in `tests/`.
+
+Run it with Actions → DeepEval tests → Run workflow.
+
 ## Making notes
 
 `docs/baselineNotes.md` holds the observations from this repo's own runs. Use it as an example for recording your own. Each section has prompts in italics, covering what to look for in the API responses and log outputs.

@@ -1,0 +1,74 @@
+# DeepEval tests: the baseline experiments with DeepEval metrics (see
+# deepeval_tests/). Same safeguards as pytest tests: started by hand, only if
+# the confirmation input is typed as "run", and only after a required reviewer
+# approves the run. The key comes from the anthropic-live environment.
+name: DeepEval tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Type 'run' to confirm this run may use the API key and spend credit"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deepeval-tests
+  cancel-in-progress: false
+
+jobs:
+  deepeval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: anthropic-live
+    env:
+      # No usage data sent to DeepEval. Results are only uploaded to Confident
+      # AI if CONFIDENT_API_KEY is set, which it never is here.
+      DEEPEVAL_TELEMETRY_OPT_OUT: "YES"
+    steps:
+      # Approval gate: stop before anything can read the key.
+      - name: Check confirmation
+        if: inputs.confirm != 'run'
+        run: |
+          echo "::error::The confirm input must be 'run'. Nothing was run."
+          exit 1
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: deepeval_tests/requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r deepeval_tests/requirements.txt
+
+      # The only step that can read the key. deepeval test run wraps pytest, but
+      # its short flags differ (-r is its repeat, -v its verbose), so long
+      # options are used. It always passes -s, so printed responses appear inline.
+      - name: Run DeepEval
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::error::The ANTHROPIC_API_KEY secret is not set in the anthropic-live environment."
+            exit 1
+          fi
+          set -o pipefail
+          deepeval test run deepeval_tests --mark live --verbose | tee deepeval.txt
+
+      - name: Write job summary
+        if: always()
+        run: |
+          {
+            echo "## DeepEval output"
+            echo '```'
+            cat deepeval.txt 2>/dev/null || echo "(no output)"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
