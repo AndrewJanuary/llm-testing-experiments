@@ -2,7 +2,13 @@
 
 Experiments with techniques for testing LLM-based systems, using the Claude API.
 
-The pytest version calls the Anthropic SDK directly. Each experiment is a test file in `tests/` (`test_1_response_anatomy.py` to `test_4_property_assertions.py`), and the tests run in that order:
+[![pytest tests](https://github.com/AndrewJanuary/llm-testing-experiments/actions/workflows/pytest-tests.yml/badge.svg)](https://github.com/AndrewJanuary/llm-testing-experiments/actions/workflows/pytest-tests.yml)
+[![promptfoo tests](https://github.com/AndrewJanuary/llm-testing-experiments/actions/workflows/promptfoo-tests.yml/badge.svg)](https://github.com/AndrewJanuary/llm-testing-experiments/actions/workflows/promptfoo-tests.yml)
+[![DeepEval tests](https://github.com/AndrewJanuary/llm-testing-experiments/actions/workflows/deepeval-tests.yml/badge.svg)](https://github.com/AndrewJanuary/llm-testing-experiments/actions/workflows/deepeval-tests.yml)
+
+The badges above show the result of each workflow's most recent run. The workflows only run when started by hand, so a badge can be out of date.
+
+The same four experiments are implemented using three different tools, so the approaches can be compared: plain pytest calling the Anthropic SDK directly, promptfoo, and DeepEval. Each version has its own section and workflow below.
 
 | # | Experiment | Model |
 |---|---|---|
@@ -11,7 +17,15 @@ The pytest version calls the Anthropic SDK directly. Each experiment is a test f
 | 3 | Temperature comparison: an open-ended prompt, 5 runs each at `temperature=0.0` and `1.0` | `claude-haiku-4-5` |
 | 4 | Property-based assertions: length, JSON shape, a complete (not truncated) answer with topic keywords, and refusal detection | `claude-opus-4-6` |
 
-Experiments 2 and 3 are pinned to `claude-haiku-4-5`, because newer models reject non-default `temperature` values. Each of experiment 4's checks is a separate test, so one failure doesn't stop the others. Experiments 2 and 3 print the number of distinct answers but don't assert on it, because variance itself varies between runs. Every test is marked `live`, because it calls the API.
+Experiments 2 and 3 are pinned to `claude-haiku-4-5`, because newer models reject non-default `temperature` values. No version asserts on the number of distinct answers in experiments 2 and 3, because variance itself varies between runs.
+
+## Prerequisites
+
+- **An Anthropic account** on the [Claude Platform](https://platform.claude.com/), with access to `claude-opus-4-6` and `claude-haiku-4-5`.
+- **An API key** from that account, used only as a GitHub secret (see below).
+- **Account credit.** A full run costs about $0.01, but the API won't respond without credit.
+- **A GitHub account,** to fork the repo and run the workflows.
+- **A basic knowledge of LLMs:** prompts, tokens, temperature, and why the same prompt can give different answers.
 
 ## Running the experiments
 
@@ -25,8 +39,18 @@ The experiments call the Claude API, which needs an API key and spends credit. T
 4. **Create an environment** called `anthropic-live`: in your fork, go to Settings → Environments → New environment.
    - Under **Required reviewers**, add yourself, so that every run waits for your approval.
    - Add the key as an **environment secret** named `ANTHROPIC_API_KEY`.
-5. **Start a run:** go to Actions → pytest tests → Run workflow, type `run` in the confirmation box, and approve the run when GitHub asks.
+5. **Start a run:** go to Actions, pick a workflow (pytest tests, promptfoo tests or DeepEval tests) → Run workflow, type `run` in the confirmation box, and approve the run when GitHub asks.
 6. **Read the output** in the run's job summary.
+
+## pytest version
+
+`tests/` calls the Anthropic SDK directly, with one test file per experiment (`test_1_response_anatomy.py` to `test_4_property_assertions.py`), run in that order.
+
+- Each of experiment 4's checks is a separate test, so one failure doesn't stop the others.
+- Experiments 2 and 3 print the number of distinct answers.
+- Every test is marked `live`, because it calls the Claude API.
+
+Run it with Actions → pytest tests → Run workflow.
 
 ## promptfoo version
 
@@ -35,7 +59,7 @@ The experiments call the Claude API, which needs an API key and spends credit. T
 - `baseline.yaml`: experiments 1 and 4, using only promptfoo's built-in checks (for example `is-json`, `word-count`, `finish-reason`, `cost` and `not-is-refusal`).
 - `variance.yaml`: experiments 2 and 3, run 5 times at temperature 0.0 and 1.0.
 
-Run it with Actions → promptfoo tests → Run workflow, using the same `anthropic-live` environment and approval as the live tests. The results table is in the run log, and promptfoo's HTML reports are saved as the run's `promptfoo-reports` artifact.
+Run it with Actions → promptfoo tests → Run workflow, using the same `anthropic-live` environment and approval as the other workflows. The results table is in the run log, and promptfoo's HTML reports are saved as the run's `promptfoo-reports` artifact.
 
 **Limitation to consider:** promptfoo checks each response on its own. It has no built-in check that compares repeated runs, such as counting distinct answers, which is the main result of experiments 2 and 3. Here the repeats are compared by eye in the HTML report; asserting on variance would need custom code outside promptfoo.
 
