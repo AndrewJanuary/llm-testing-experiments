@@ -1,0 +1,5 @@
+# DeepEval version of the baseline experiments. DeepEval is pinned exactly, for
+# the same reasons promptfoo is (see the README). Its own dependencies aren't
+# locked, because there's no lockfile tool in this repo yet.
+anthropic>=1,<2
+deepeval==4.3.7
